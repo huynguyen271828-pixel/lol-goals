@@ -185,3 +185,7 @@ byly registrované na https://developer.riotgames.com, než je začneš použív
 LoL cíle isn't endorsed by Riot Games and doesn't reflect the views or opinions of Riot Games or anyone
 officially involved in producing or managing Riot Games properties. Riot Games, and all associated properties
 are trademarks or registered trademarks of Riot Games, Inc.
+
+## Licence
+
+[MIT](LICENSE). Platí pro kód. Obrázky ze hry na snímku a v `test_ikony.rgb` patří Riot Games.

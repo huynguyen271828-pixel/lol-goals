@@ -101,3 +101,7 @@ Code, comments and logs are in Czech. The texts you see in the app are Czech in 
 | `objektivy.py` | objective timers and reminders |
 
 Run the tests with `python -m unittest`.
+
+## License
+
+[MIT](LICENSE). It covers the code. Game images in the screenshot and in `test_ikony.rgb` belong to Riot Games.
