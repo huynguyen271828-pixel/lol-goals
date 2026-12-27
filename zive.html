@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="cs">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<meta name="referrer" content="no-referrer">
+<title>LoL cíle – Živě</title>
+<link rel="icon" href="/ikona.ico">
+<link rel="stylesheet" href="/panel.css">
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.4 "Segoe UI",sans-serif;font-variant-numeric:tabular-nums}
+main{padding:16px 26px 18px;min-height:100vh;display:grid;gap:16px;grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto auto auto minmax(216px,1fr)}
+b,strong{font-weight:600}h2{font-size:15px;font-weight:600;margin:0 0 8px;color:var(--dim)}
+a{color:#8ec5ff}.dim{color:var(--dim)}p{margin:0}.plus{color:var(--ok)}.minus{color:var(--bad)}
+.pic{border-radius:6px;background:var(--raise);display:inline-grid;place-items:center;overflow:hidden;flex:none;color:var(--dim);font-size:11px;line-height:1;text-align:center}
+.pic img{width:100%;height:100%;display:block}
+/* Hlavička: ty, stav zápasu, odkaz */
+#top{display:grid;grid-template-columns:minmax(0,1fr) minmax(420px,600px) minmax(0,1fr);align-items:center;gap:24px}
+#top .mine{display:flex;align-items:center;gap:16px}#top .mine .pic{width:64px;height:64px;border-radius:8px}
+#top .name{font-size:22px;font-weight:600;line-height:1.25}#top .big{font-size:34px;font-weight:600;line-height:1.1;margin-left:10px;white-space:nowrap}
+#top .right{text-align:right;font-size:14px}
+.clocks{display:flex;justify-content:flex-end;gap:10px;margin-bottom:8px}.clock{background:var(--card);border-radius:10px;padding:6px 14px 7px;min-width:104px;text-align:left;border:1.5px solid transparent}.clock small{display:block;font-size:13px;line-height:1.3;color:var(--dim)}.clock b{display:block;font-size:24px;line-height:1.15;white-space:nowrap}.clock.soon{border-color:#ffb454}.clock.soon b{color:#ffb454}.clock.up b{font-size:18px;line-height:27.6px}.clock .soul{color:var(--text)}
+#match{display:grid;grid-template-columns:1fr auto 1fr;align-items:end;gap:0 22px}
+#match .g{font-size:22px;font-weight:600;line-height:1.2}#match .g small{display:block;font-size:13px;font-weight:400;color:var(--dim)}#match .g:last-of-type{text-align:right}
+#match .k{font-size:40px;font-weight:600;line-height:1.05;text-align:center}#match .k small{display:block;font-size:19px;font-weight:600;color:var(--text);line-height:1.25}
+#match .bal{grid-column:1/-1;display:flex;gap:2px;height:10px;margin-top:8px}.bal i{display:block;background:var(--s1);border-radius:4px 0 0 4px;transition:flex-grow .4s}.bal i+i{background:var(--s2);border-radius:0 4px 4px 0}
+#match .lead{grid-column:1/-1;text-align:center;font-size:15px;margin-top:4px;color:var(--dim)}#match .lead b{font-size:17px}
+/* Cíle */
+#goals{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);background:var(--card);border-radius:14px}
+#goals>div{padding:10px 18px;display:flex;align-items:center;justify-content:space-between;gap:12px}#goals>div+div{border-left:1px solid var(--line)}
+#goals p{font-size:15px}#goals p small{display:block;font-size:13px;color:var(--dim)}
+#goals .nag{background:#3a2a12;box-shadow:inset 0 0 0 1.5px #ffb454}#goals .nag p small.more{color:#ffcf8a}
+#goals .v{font-size:28px;font-weight:600;line-height:1.1;white-space:nowrap}#goals .ok .v{color:var(--ok)}#goals .bad .v{color:var(--bad)}#goals .v small{font-size:18px;margin-right:7px}
+/* Build: co už máš a čím hráči s tímhle championem nejčastěji pokračují */
+#build{display:flex;align-items:flex-start;gap:10px 28px;flex-wrap:wrap;background:var(--card);border-radius:14px;padding:12px 18px}
+#build[hidden]{display:none}#build h3{font-size:13px;font-weight:400;color:var(--dim);margin:0 0 6px}#build .src{margin-left:auto;align-self:center;text-align:right;font-size:13px;color:var(--dim);max-width:250px;text-wrap:balance}
+#build .row{display:flex;align-items:flex-start;gap:8px}#build .it{text-align:center;font-size:12px;line-height:1.3;color:var(--dim);min-width:46px}#build .it .pic{width:40px;height:40px;display:grid;margin:0 auto 4px;position:relative;overflow:visible}#build .it .pic img{border-radius:6px}
+#build .it small{display:none;font-size:12px;line-height:1.25;color:var(--text)}#build .it b{display:block;color:var(--bad)}
+#build .has .pic{outline:2px solid var(--ok);outline-offset:1px}#build .has .pic::after{content:"✓";position:absolute;right:-6px;bottom:-6px;width:17px;height:17px;border-radius:50%;background:var(--ok);color:#05090f;display:grid;place-items:center;font-size:11px;font-weight:700}
+#build .can b{color:var(--ok)}#build .first .pic{outline:2px solid var(--text);outline-offset:1px}
+#build .keys{font-size:18px;font-weight:600;line-height:40px;white-space:nowrap}
+@media(min-width:1561px){#build .it{width:86px}#build .it small{display:block}#build .row{gap:4px}}
+/* Draci */
+#match .drakes{display:flex;gap:5px;align-items:center;margin-top:8px}#match .drakes.r{justify-content:flex-end}#match .dl{text-align:center;font-size:13px;line-height:26px;color:var(--dim);margin-top:8px}
+.drake{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;border:1.5px dashed var(--ctl);flex:none}.drake svg{width:16px;height:16px;display:block}
+.drake.on{border:0;background:var(--c)}.soul .drake.on{box-shadow:0 0 0 2px var(--bg),0 0 0 3.5px var(--c)}
+/* Tabulka: každý řádek je dvojice, uprostřed goldy */
+.wrap{overflow-x:auto}#sides{display:flex;justify-content:space-between;gap:20px;margin-bottom:2px;font-size:15px;color:var(--dim)}#sides b{font-size:18px;color:var(--text);margin-right:10px}#sides div+div b{margin:0 0 0 10px}
+table{border-collapse:collapse;width:100%}td{padding:7px 12px 7px 0;border-top:1px solid var(--line);white-space:nowrap;vertical-align:middle}
+td:last-child,th:last-child{padding-right:0}.n{text-align:right}.c{text-align:center}
+th{font-size:13px;font-weight:400;color:var(--dim);text-align:left;padding:0 12px 5px 0;white-space:nowrap}th.n{text-align:right}th.c{text-align:center}
+td small{font-size:13px;color:var(--dim);display:block}
+.who{display:flex;align-items:center;gap:12px}.who.flip{flex-direction:row-reverse;text-align:right}.who b{display:block}
+.face{position:relative;flex:none}.face .pic{width:46px;height:46px;display:grid;border-radius:8px}
+.face .lv{position:absolute;right:-5px;bottom:-4px;min-width:20px;padding:0 4px;border-radius:10px;background:#05090f;border:1px solid var(--ctl);font-size:12px;line-height:17px;text-align:center}.flip .face .lv{right:auto;left:-5px}
+.dead img{filter:grayscale(1) brightness(.4)}.face .t{position:absolute;inset:0;display:grid;place-items:center;font-size:19px;font-weight:600;color:#fff}
+.me b{color:var(--ok)}.off{opacity:.55}
+.items{display:flex;gap:3px}.flip.items{justify-content:flex-end}.items .pic{width:var(--it,30px);height:var(--it,30px);border-radius:4px;position:relative;overflow:visible}.items .pic img{border-radius:4px}
+.items .none{background:#121c2a}.items .pic u{position:absolute;right:-1px;bottom:-1px;background:#05090f;border-radius:3px;padding:1px 3px;font-size:11px;color:#fff;text-decoration:none}
+.spells{display:flex;gap:4px}.flip.spells{justify-content:flex-end}.spells>.pic{width:var(--sp,40px);height:var(--sp,40px);margin:2px;border-radius:6px;opacity:.75}
+.spells button{position:relative;padding:0;border:2px solid transparent;border-radius:8px;background:none;cursor:pointer;font:600 16px "Segoe UI";color:#fff;touch-action:manipulation}
+.spells button .pic{width:var(--sp,40px);height:var(--sp,40px);display:grid}.spells button:hover{border-color:#8ec5ff}.spells button:active{transform:scale(.94)}
+.spells button:focus-visible,.seg button:focus-visible,a:focus-visible{outline:2px solid #ffb454;outline-offset:1px}
+.spells .run .pic img{filter:grayscale(.7) brightness(.75)}.spells .run{border-color:var(--bad)}.spells .back{border-color:var(--ok)}
+.spells .run .pic::after{content:"";position:absolute;inset:0;border-radius:6px;background:conic-gradient(#05090f66 calc(100% - var(--left)),#05090fd9 0)}
+.spells button>b{position:absolute;inset:0;display:grid;place-items:center;z-index:1;text-shadow:0 1px 3px #000,0 0 2px #000}
+/* Goldy uprostřed */
+.mid{display:grid;grid-template-columns:62px minmax(30px,1fr) auto minmax(30px,1fr) 62px;gap:10px;align-items:center;min-width:300px}
+.mid .g{font-weight:600}.mid .g:first-child{text-align:right}.mid .d{font-size:22px;font-weight:600;min-width:84px;text-align:center}.mid.pair{gap:2px;grid-template-columns:62px minmax(30px,1fr) minmax(30px,1fr) 62px}.mid.pair .g:first-child{padding-right:8px}.mid.pair .g:last-child{padding-left:8px}
+.bar{height:12px;display:flex}.bar.l{justify-content:flex-end}.bar i{display:block;height:100%;border-radius:4px 0 0 4px;background:var(--ok)}.bar.r i{border-radius:0 4px 4px 0;background:var(--bad)}.pair .bar i{background:var(--s1)}.pair .bar.r i{background:var(--s2)}
+.seg{display:inline-flex;gap:6px;margin-left:12px}.seg button{font:13px "Segoe UI";color:var(--text);background:none;border:1px solid var(--ctl);border-radius:5px;padding:2px 10px;cursor:pointer}.seg button[aria-pressed=true]{background:var(--text);color:var(--bg);font-weight:600}
+.hint{font-size:14px;color:var(--dim);margin-top:6px}
+.note{white-space:normal;font-size:15px;border-top:0;padding:0 0 7px;text-align:right}
+#low{display:grid;grid-auto-flow:column;grid-template-columns:minmax(0,1.6fr);grid-auto-columns:minmax(0,1fr);gap:16px;contain:size}
+#low>section{min-width:0;min-height:0;display:flex;flex-direction:column;background:var(--card);border-radius:14px;padding:14px 18px}
+#duels{flex:1;min-height:0;overflow-y:auto;display:grid;grid-auto-rows:minmax(34px,56px);align-content:start}
+.duel{display:grid;grid-template-columns:32px minmax(0,1fr) 78px minmax(0,1fr) 32px;gap:8px;align-items:center;border-top:1px solid var(--line)}
+.duel .pic{width:32px;height:32px}.duel .d{font-size:18px;font-weight:600;text-align:center;white-space:nowrap}
+.duel.mine .pic:first-child{outline:2px solid var(--ok);outline-offset:-2px}
+#chart{flex:1;min-height:110px;position:relative}#chart svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+svg text{font:12px "Segoe UI";fill:var(--dim)}svg .end{font-size:14px;font-weight:600;fill:var(--text)}
+.key{display:flex;gap:18px;font-size:13px;color:var(--dim);margin-top:6px}.key i{display:inline-block;margin-right:7px;vertical-align:middle}
+ol{list-style:none;margin:0;padding:0;overflow-y:auto;flex:1;min-height:0}
+li{display:grid;grid-template-columns:48px 1fr;align-items:center;padding:5px 0;border-top:1px solid var(--line);font-size:15px}li time{color:var(--dim)}
+li>span{display:flex;align-items:center;gap:7px;min-width:0;overflow:hidden;white-space:nowrap}li .pic{width:26px;height:26px;border-radius:5px}li .pic.vs{filter:grayscale(1) brightness(.65)}li.mine{background:linear-gradient(90deg,#1d2d4200,#1d2d42 48px);font-weight:600}li .good{color:var(--ok)}li .badly{color:var(--bad)}
+#tip{position:fixed;pointer-events:none;background:#05090f;border:1px solid var(--ctl);border-radius:6px;padding:7px 10px;font-size:13px;z-index:9}#tip b{display:block;font-size:15px}
+#wait{padding:18vh 26px;text-align:center}#wait h1{font-size:30px;margin:0 0 10px}#wait p{margin:0 0 8px}
+@media(max-width:1560px){body{--it:24px;--sp:34px}td,th{padding-right:8px}.mid{min-width:230px;gap:6px}.mid .d{font-size:18px;min-width:66px}.min{display:none}}
+@media(max-width:1420px){body{--it:22px}.cs,.mid .bar,.who small{display:none}.mid{min-width:0;grid-template-columns:52px auto 52px}.mid.pair{grid-template-columns:auto auto;gap:18px}#top{grid-template-columns:minmax(0,1fr) minmax(360px,460px) auto;gap:18px}#top .big{font-size:26px}}
+@media(max-width:1000px){.who div+div{display:none}main{padding:14px}#top{grid-template-columns:1fr auto}#match{grid-column:1/-1;grid-row:2}#goals{grid-auto-flow:row}#goals>div+div{border-left:0;border-top:1px solid var(--line)}#low{grid-auto-flow:row;grid-template-columns:minmax(0,1fr);contain:none}#chart{min-height:240px}main{grid-template-rows:none}ol{max-height:320px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+<body class="bare">
+<div id="wait"><h1>Čekám na hru</h1><p class="dim" id="waittext">Jakmile začne, ukáže se tady všechno samo.</p><p><a href="/">Zpět do přehledu</a></p></div>
+<main id="live" hidden>
+  <div id="top"></div>
+  <div id="goals"></div>
+  <section id="build" aria-label="Nejčastější build"></section>
+  <section><div id="sides"></div><div class="wrap"><table id="board"></table></div><p class="hint" id="hint"></p></section>
+  <div id="low">
+    <section><h2>Náskok tvého týmu <span class="seg" role="group" aria-label="Co má graf ukazovat"><button type="button" value="gold">v goldech</button><button type="button" value="kills">v zabitích</button></span></h2><div id="chart"></div><div class="key"><span><i style="width:16px;height:2px;background:var(--s1)"></i>Náskok</span><span><i style="width:10px;height:10px;border-radius:50%;background:var(--s2)"></i>Tvoje smrt</span></div></section>
+    <section id="duels-box"><h2>Gold diff podle pořadí</h2><div id="duels"></div><p class="hint">Nejbohatší proti nejbohatšímu a tak dál.</p></section>
+    <section><h2 id="deaths-h"></h2><ol id="deaths"></ol></section>
+    <section><h2>Průběh hry</h2><ol id="feed"></ol></section>
+  </div>
+</main>
+<div id="tip" hidden></div>
+<script src="/jazyk.js"></script>
+<script src="/panel.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+const el=(t,c,...kids)=>{const e=document.createElement(t);if(c)e.className=c;for(const k of kids)if(k!=null)e.append(k);return e};
+const mmss=s=>Math.floor(s/60)+":"+String(Math.floor(s%60)).padStart(2,"0");
+
+const pic=Icons.pic;let version=Icons.version;
+Icons.changed(()=>{version=Icons.version;shown={}});
+
+// Každá část se překreslí, jen když se její data změnila
+let shown={};
+const put=(id,data,make)=>{const key=JSON.stringify(data);if(shown[id]===key)return;shown[id]=key;$(id).replaceChildren(...make().filter(x=>x!=null))};
+
+const signed=n=>(n>0?"+":n<0?"−":"")+thousands(Math.abs(n));
+const tone=n=>n>0?"plus":n<0?"minus":"";
+const OBJ=[["towers","věž","věže","věží"],["inhibs","inhibitor","inhibitory","inhibitorů"],["barons","baron","baroni","baronů"],["heralds","herald","heraldi","heraldů"],["grubs","grub","gruby","grubů"]];
+const bar=(side,v,most)=>{const b=el("div","bar "+side),i=el("i");i.style.width=100*Math.max(0,v)/most+"%";b.append(i);return b};
+// Půlka řádku: vlevo tvůj tým, vpravo zrcadlově soupeř. Goldy jsou mezi nimi.
+const half=(p,n,d,enemy)=>{
+  if(!p)return Array.from({length:d.aram?4:5},()=>el("td"));
+  const flip=enemy?" flip":"",minutes=Math.max(1,d.time/60);
+  const face=el("div","face"+(p.dead?" dead":""),pic("champion",p.key,p.champion),p.dead?el("span","t",p.respawn||"✕"):null,el("span","lv",p.level));
+  face.title=`${p.champion}, level ${p.level}`;
+  const duel=[p.killed_me?tr`zabil tě ${p.killed_me}×`:"",p.by_me?tr`ty jeho ${p.by_me}×`:""].filter(Boolean).join(" · ");
+  const spells=p.spells.map((s,k)=>{
+    const icon=pic("spell",s.icon,s.name);
+    if(p.slot==null||!d.clickable)return icon;
+    const b=el("button",s.back?"back":s.left!=null?"run":"",icon,s.left!=null?el("b","",mmss(s.left)):s.back?el("b","","✓"):null);
+    if(s.left!=null)b.style.setProperty("--left",Math.min(100,100*s.left/(s.total||s.left))+"%");
+    b.type="button";b.dataset.slot=p.slot;b.dataset.spell=k;
+    b.title=s.left!=null?tr`${p.champion} nemá ${s.name}. Kliknutím odpočet zrušíš.`:tr`${p.champion}: spustit odpočet ${s.name}`;b.setAttribute("aria-label",b.title);return b});
+  const items=p.items.map(x=>{const i=pic("item",x.id,x.name);if(x.count>1)i.append(el("u","",x.count));return i});
+  while(items.length<6)items.push(el("span","pic none"));  // stálá šířka a hned je vidět, kolik míst zbývá
+  const cells=[el("td",p.me?"me":"",el("div","who"+flip,face,el("div","",el("b","",(enemy?n+1+". ":"")+p.champion),el("small","",enemy?duel:p.me?tr("ty"):"")))),
+    el("td","c",el("b","",p.kda.join(" / ")),el("small","",p.kp==null?"–":tr`účast ${p.kp} %`)),
+    d.aram?null:el("td","c cs",el("b","",p.cs),el("small","min",`${dec((p.cs/minutes).toFixed(1))}/min`)),
+    el("td","",el("div","items"+flip,...items)),el("td","",el("div","spells"+flip,...spells))].filter(Boolean);
+  return enemy?cells.reverse():cells};
+const middle=(a,b,d,most)=>{
+  const g=p=>el("div","g"+(p&&p.dead?" off":""),p&&p.gold!=null?thousands(p.gold):p&&p.unseen?el("small","",tr("neviděn")):"–",d.aram&&p&&p.versus?el("small","",signed(p.versus.gold)):null);
+  if(!a||!b||a.gold==null||b.gold==null)return el("div","mid",g(a),el("i"),el("span"),el("i"),g(b));
+  if(d.aram)return el("div","mid pair",g(a),bar("l",a.gold,most),bar("r",b.gold,most),g(b));
+  const v=a.gold-b.gold;return el("div","mid",g(a),bar("l",v,most),el("span","d "+tone(v),signed(v)),bar("r",-v,most),g(b))};
+const board=d=>{
+  const A=d.ours.players,B=d.theirs.players;
+  put("sides",[d.ours,d.theirs].map(t=>[t.alive,t.players.length,...OBJ.map(o=>t[o[0]])]),()=>[[d.ours,tr("Tvůj tým")],[d.theirs,tr("Soupeři")]].map(([t,name],i)=>{
+    const facts=[tr`naživu ${t.alive} z ${t.players.length}`,...OBJ.filter(([k])=>t[k]).map(([k,...f])=>`${t[k]} ${plural(t[k],...f)}`)].join(" · ");
+    return i?el("div","",facts,el("b","",name)):el("div","",el("b","",name),facts)}));
+  put("board",[A,B,d.clickable,version],()=>{
+    const head=[[tr("Hráč")],["K / D / A","c"],d.aram?null:["CS","c cs"],[tr("Itemy")],[tr("Spelly")]].filter(Boolean),th=([x,c])=>el("th",c||"",x);
+    const right=[[tr("Spelly"),"n"],[tr("Itemy"),"n"],d.aram?null:["CS","c cs"],["K / D / A","c"],[tr("Hráč"),"n"]].filter(Boolean);
+    const rows=Array.from({length:Math.max(A.length,B.length)},(_,i)=>i);
+    const most=d.aram?Math.max(1,...[...A,...B].map(p=>p.gold||0)):Math.max(1000,...rows.map(i=>A[i]&&B[i]&&A[i].gold!=null&&B[i].gold!=null?Math.abs(A[i].gold-B[i].gold):0));
+    return[el("tr","",...head.map(th),th([d.aram?tr("Goldy v itemech a rozdíl proti tobě"):tr("Goldy v itemech a rozdíl"),"c"]),...right.map(th)),
+      ...rows.flatMap(i=>{const row=el("tr","",...half(A[i],i,d,false),el("td","",middle(A[i],B[i],d,most)),...half(B[i],i,d,true));
+        if(!B[i]||!B[i].note)return[row];
+        const cell=el("td","note",el("span","dim",tr("Poznámka: ")),B[i].note);cell.colSpan=11;return[row,el("tr","",cell)]})]});
+};
+// Tabulka se během odpočtu překresluje každou vteřinu, proto se bere už stisk, ne puštění tlačítka
+const press=async b=>{b.classList.toggle("run");
+  try{const r=await fetch("/api/spell",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({slot:+b.dataset.slot,spell:+b.dataset.spell})});if(!r.ok)throw 0}
+  catch{b.classList.toggle("run")}
+  delete shown.board;setTimeout(tick,350)};
+$("board").addEventListener("pointerdown",e=>{const b=e.target.closest("button");if(b&&e.button===0){e.preventDefault();press(b)}});
+$("board").addEventListener("click",e=>{const b=e.target.closest("button");if(b&&e.detail===0)press(b)})  // klávesnice
+// Po kliknutí kamkoli kromě odkazu dostane klávesnici zpátky hra
+document.addEventListener("pointerup",e=>{if(!e.target.closest("a")&&last&&!last.result)
+  setTimeout(()=>fetch("/api/fokus",{method:"POST",headers:{"Content-Type":"application/json"},body:"{}"}).catch(()=>{}),30)});
+
+const EVENTS={tower:[tr("Věž pro vás"),tr("Přišli jste o věž")],inhib:[tr("Inhibitor pro vás"),tr("Přišli jste o inhibitor")],dragons:[tr("Drak pro vás"),tr("Drak pro soupeře")],barons:[tr("Baron pro vás"),tr("Baron pro soupeře")],heralds:[tr("Herald pro vás"),tr("Herald pro soupeře")],grubs:[tr("Grub pro vás"),tr("Grub pro soupeře")],ace:[tr("Ace pro vás"),tr("Ace pro soupeře")]};
+const MULTI={3:"triple kill",4:"quadra kill",5:"penta kill"};
+const line=(e,face)=>{
+  const c=e.good?"good":"badly",text=e.kind==="kill"?[face(e.who),el("span",c,tr(e.who)),tr("zabil"),face(e.whom,"vs"),e.whom]:e.kind==="multi"?[face(e.who),el("span",c,`${e.who}: ${MULTI[e.n]||e.n+"× kill"}`)]:[el("span",c,(e.drake&&DRAKES[e.drake]?DRAKES[e.drake][0]+" ":"")+EVENTS[e.kind][e.good?0:1].replace(/^Drak/,e.drake?"drak":tr("Drak")))];
+  return el("li",e.me?"mine":"",el("time","",mmss(e.t)),el("span","",...text))};
+
+const tip=$("tip");let last=null;
+const sv=(t,a,x)=>{const e=document.createElementNS("http://www.w3.org/2000/svg",t);for(const k in a)e.setAttribute(k,a[k]);if(x!=null)e.textContent=x;return e};
+let kind="gold";try{kind=localStorage.graf||kind}catch{}
+for(const b of document.querySelectorAll(".seg button"))b.onclick=()=>{kind=b.value;try{localStorage.graf=kind}catch{}if(last)draw(last)};
+function chart(d,gold){
+  const line=gold?d.gold_diff:d.diff;
+  const box=$("chart"),W=box.clientWidth,H=box.clientHeight;if(!W||!H)return[];
+  const L=gold?58:34,R=gold?66:44,T=12,B=24,end=Math.max(d.time,60),vals=line.map(p=>p[1]);
+  const top=Math.max(gold?1000:3,...vals),low=Math.min(gold?-1000:-3,...vals),X=t=>L+t/end*(W-L-R),Y=v=>T+(top-v)/(top-low)*(H-T-B);
+  const at=t=>{let v=0;for(const p of line){if(p[0]>t)break;v=p[1]}return v},sign=signed;
+  const s=sv("svg",{viewBox:`0 0 ${W} ${H}`,role:"img","aria-label":tr`Náskok v ${gold?tr("goldech"):tr("zabitích")}, teď ${sign(vals.at(-1))}`});
+  const step=[1,2,5,10,20,50,200,500,1000,2000,5000,10000].find(n=>(top-low)/n<=5)||20000;
+  for(let v=Math.ceil(low/step)*step;v<=top;v+=step)s.append(sv("line",{x1:L,x2:W-R,y1:Y(v),y2:Y(v),stroke:v?"var(--line)":"var(--ctl)"}),sv("text",{x:L-8,y:Y(v)+4,"text-anchor":"end"},sign(v)));
+  const mins=[1,2,5,10,20].find(n=>end/60/n<=7)||30;
+  for(let m=0;m*60<=end;m+=mins)s.append(sv("text",{x:X(m*60),y:H-5,"text-anchor":"middle"},m+" min"));
+  s.append(sv("path",{d:line.map((p,i)=>i?`H${X(p[0])}V${Y(p[1])}`:`M${X(p[0])} ${Y(p[1])}`).join(""),fill:"none",stroke:"var(--s1)","stroke-width":2,"stroke-linejoin":"round"}));
+  s.append(sv("text",{class:"end",x:W-R+8,y:Y(vals.at(-1))+5},sign(vals.at(-1))));
+  for(const x of d.deaths)s.append(sv("circle",{cx:X(x.time),cy:Y(at(x.time)),r:5,fill:"var(--s2)",stroke:"var(--card)","stroke-width":2}));
+  const cross=sv("line",{y1:T,y2:H-B,stroke:"var(--dim)",visibility:"hidden"});s.append(cross);
+  s.onpointermove=e=>{const b=s.getBoundingClientRect(),t=Math.max(0,Math.min(end,(e.clientX-b.left-L)/(W-L-R)*end)),near=d.deaths.find(x=>Math.abs(X(x.time)-X(t))<9);
+    cross.setAttribute("x1",X(t));cross.setAttribute("x2",X(t));cross.setAttribute("visibility","visible");
+    tip.replaceChildren(el("b","",sign(at(t))),mmss(t),...(near?[el("div","",tr`Zabil tě ${tr(near.killer)} v ${mmss(near.time)}`)]:[]));tip.hidden=false;
+    const w=tip.offsetWidth;tip.style.left=Math.min(e.clientX+14,innerWidth-w-6)+"px";tip.style.top=e.clientY-60+"px"};
+  s.onpointerleave=()=>{cross.setAttribute("visibility","hidden");tip.hidden=true};
+  return[s];
+}
+
+const LANES={top:tr("topu"),jungle:tr("jungli"),mid:tr("midu"),adc:tr("botu"),support:tr("supportu")};
+function buildCard(d){
+  const b=d.build;$("build").hidden=!b;if(!b)return;
+  const early=d.time<150;
+  put("build",[b,early,Math.floor(d.gold/25),version],()=>{
+    if(b.state!=="ready")return[el("p","dim",{loading:tr("Hledám nejčastější build…"),offline:tr("Build se teď nepodařilo stáhnout, zkusím to za minutu znovu."),none:tr("Pro tohohle championa tu zatím není dost her na build.")}[b.state])];
+    // Pod ikonou je cena, u rozestavěného itemu kolik ještě chybí. Zeleně to, na co už máš goldy.
+    const item=(x,i,first)=>{const begun=x.left!=null&&x.left<x.gold,can=x.left!=null&&x.left<=d.gold;
+      const n=el("div",`it${can?" can":""}${first===true&&!i?" first":""}`,pic("item",x.id,x.name),el("small","",x.name),x.left==null?"":begun||can?el("b","",(begun?tr("zbývá "):"")+thousands(x.left)):thousands(x.gold));
+      n.title=x.name+(x.gold?tr`, celý stojí ${thousands(x.gold)}`:"")+(can?tr(", na to máš goldy"):"");return n};
+    const have=x=>{const n=el("div","it has",pic("item",x.id,x.name),el("small","",x.name));n.title=tr`${x.name} (máš)`;return n};
+    const group=(name,kids)=>kids.length?el("div","",el("h3","",name),el("div","row",...kids)):null;
+    const place=d.aram?tr("ARAMu"):b.position?LANES[b.position]:tr("Riftu");
+    const note=b.off_style&&!b.full?tr("Na tvůj styl buildu tu data nejsou, tohle je běžný build."):d.mode==="ARAM Mayhem"?tr("Z běžného ARAMu, augmenty nepočítá."):b.position&&b.asked&&b.position!==b.asked?tr("Na tvojí pozici se skoro nehraje."):"";
+    return[early?group(tr("Na začátek"),b.start.map(x=>item(x))):null,group(tr("Máš"),b.have.map(have)),group(tr("Boty"),b.boots.map(x=>item(x))),
+      group(b.have.length?tr("Pokračuj třeba"):tr("Základ"),b.next.map((x,i)=>item(x,i,true))),group(b.full?tr("Kdybys chtěl něco vyměnit"):tr("Nebo místo toho"),b.others.map(x=>item(x))),
+      b.skills.length?group(tr("Skilly"),[el("span","keys",b.skills.join(" › "))]):null,
+      el("p","src",tr`Podle toho, co máš, z nejčastějších itemů na ${place} (OP.GG). ${note}`)]});
+}
+
+const DRAKES={infernal:["Infernal","#e8623a","M8 1c1 3 4 4 4 8a4 4 0 0 1-8 0c0-2 1-3 2-4 0 1 .5 2 1 2 1-1 1-3 1-6z"],ocean:["Ocean","#35a7a0","M8 1c3 4 5 6 5 9a5 5 0 0 1-10 0c0-3 2-5 5-9z"],mountain:["Mountain","#a9825a","M1 14 6 4l3 5 2-3 4 8z"],cloud:["Cloud","#a9bfd6","M2 6h8a2 2 0 1 0-2-2M2 9h11a2 2 0 1 1-2 2M2 12h5"],hextech:["Hextech","#4aa3e8","M8 1l6 3.5v7L8 15l-6-3.5v-7z"],chemtech:["Chemtech","#8fbf3f","M6 1h4v5l4 8H2l4-8z"],elder:[tr("Elder"),"#c9a2f0","M1 13V4l4 4 3-6 3 6 4-4v9z"]};
+const drake=k=>{const o=el("span","drake"+(k==null?"":" on"));if(k==null)return o;
+  const[name,colour,path]=DRAKES[k]||[tr("Drak"),"#8fa3bd","M8 3a5 5 0 1 0 .1 0z"];o.style.setProperty("--c",colour);o.title=name;
+  const s=sv("svg",{viewBox:"0 0 16 16","aria-hidden":"true"});s.append(sv("path",k==="cloud"?{d:path,fill:"none",stroke:"#05090f","stroke-width":1.8,"stroke-linecap":"round"}:{d:path,fill:"#05090f"}));o.append(s);return o};
+// Čtyři místa na draky do soulu, elder je navíc
+const drakes=(t,name,right)=>{const small=t.drakes.filter(k=>k!=="elder"),elder=t.drakes.filter(k=>k==="elder"),row=[...small,...Array(Math.max(0,4-small.length)).fill(null)].map(drake);
+  if(right)row.reverse();
+  const box=el("div","drakes"+(right?" r":"")+(small.length>3?" soul":""),...(right?elder.map(drake):[]),...row,...(right?[]:elder.map(drake)));
+  box.setAttribute("role","img");box.setAttribute("aria-label",tr`Draci, ${name}: ${t.drakes.map(k=>(DRAKES[k]||[tr("neznámý")])[0]).join(", ")||tr("žádný")}`);return box};
+
+const NEXT={drake:tr("Drak"),elder:tr("Elder"),grubs:tr("Gruby"),herald:"Herald",baron:"Baron"};
+// Co se objeví příště. Minutu předem svítí, po objevení zůstane „na mapě“.
+const clocks=d=>d.objectives.length?el("div","clocks",...d.objectives.map(o=>{const soul=o.soul&&o.soul.length?tr("soul pro ")+(o.soul.length>1?tr("oba týmy"):o.soul[0]?tr("vás"):tr("soupeře")):"";
+  const c=el("div","clock"+(o.left?o.left<=60?" soon":"":" up"),el("small","",NEXT[o.kind]),el("b","",o.left?mmss(o.left):tr("na mapě")),soul?el("small","soul",soul):null);
+  c.title=o.left?tr`${NEXT[o.kind]} se objeví v ${mmss(o.at)}`:tr`${NEXT[o.kind]} je na mapě od ${mmss(o.at)}`;return c})):null;
+
+function draw(d){
+  last=d;$("wait").hidden=true;$("live").hidden=false;
+  const me=d.ours.players.find(p=>p.me);
+  const unseen=d.theirs.players.filter(p=>p.unseen),lead=d.ours.gold==null||d.theirs.gold==null?null:d.ours.gold-d.theirs.gold;
+  put("top",[d.champion,d.kda,d.time,d.result,d.ours.kills,d.theirs.kills,d.ours.gold,d.theirs.gold,d.recording,me&&me.level,unseen.length,d.ours.drakes,d.theirs.drakes,d.objectives,version],()=>{
+    const home=el("a","",tr("Přehled a nastavení"));home.href="/";
+    const gold=(t,name)=>el("div","g",t.gold==null?"":thousands(t.gold),el("small","",t.gold==null?name:tr`goldy, ${name}`));
+    const bal=el("div","bal",el("i"),el("i"));if(lead!=null){bal.children[0].style.flexGrow=d.ours.gold||1;bal.children[1].style.flexGrow=d.theirs.gold||1}else bal.hidden=true;
+    const match=el("div","",gold(d.ours,tr("tvůj tým")),el("div","k",el("small","",{Win:tr("Výhra"),Lose:tr("Prohra")}[d.result]||mmss(d.time)),`${d.ours.kills} : ${d.theirs.kills}`),gold(d.theirs,tr("soupeři")),bal,
+      ...(d.aram?[]:[drakes(d.ours,tr("tvůj tým")),el("div","dl",tr("draci")),drakes(d.theirs,tr("soupeři"),true)]),
+      lead==null?unseen.length&&d.ours.gold!=null?el("div","lead",unseen.length>2?tr("Náskok ukážu, až uvidíš všechny soupeře"):tr`Zatím jsi neviděl: ${unseen.map(p=>p.champion).join(", ")}`):null:el("div","lead",lead?el("b",tone(lead),signed(lead)):tr("Vyrovnáno"),lead?lead>0?tr(" náskok v goldech"):tr(" ztráta v goldech"):tr(" v goldech")));match.id="match";
+    return[el("div","mine",pic("champion",me&&me.key,d.champion),el("div","",el("div","name",d.champion),el("span","dim",`level ${me?me.level:"–"} · ${d.mode}`)),el("div","big",d.kda.join(" / "))),match,
+      el("div","right",clocks(d),home,el("div","dim",d.recording))]});
+  put("goals",[d.metrics,d.wards,d.gold,d.gold_alert,d.lines,me&&me.gold],()=>[
+    ...d.metrics.map(m=>{const w=m.label===tr("Vision za minutu")&&d.wards&&d.wards.alert?d.wards:null;
+      return el("div",m.status+(w?" nag":""),el("p","",m.label,w?el("small","more",tr`neroste už ${w.minutes} min · ${w.control?tr("control ward máš"):tr("bez control wardu")}`):el("small","",[m.target,m.average].filter(Boolean).join(" · "))),
+      el("div","v",m.status==="neutral"?null:el("small","",m.status==="ok"?"✓":"!"),m.value))}),
+    el("div",d.gold_alert?"bad":"",el("p","",tr("Goldy v kapse"),el("small","",[me&&me.gold!=null?tr`${thousands(me.gold)} v itemech`:"",d.gold_alert?tr("dlouho neutracené"):""].filter(Boolean).join(" · "))),
+      el("div","v",d.gold_alert?el("small","","!"):null,thousands(d.gold))),
+    d.lines.length?el("div","",el("div","",...d.lines.map(x=>el("p","",x)))):null]);
+  buildCard(d);
+  board(d);
+  put("hint",d.clickable,()=>[d.clickable?tr("Klikni na spell, když ho někdo použije. Dalším kliknutím odpočet zrušíš."):""]);
+  const gold=kind==="gold"&&d.gold_diff.length>0;
+  for(const b of document.querySelectorAll(".seg button")){b.setAttribute("aria-pressed",(b.value==="gold")===gold);b.disabled=b.value==="gold"&&!d.gold_diff.length}
+  put("chart",[gold,gold?d.gold_diff:d.diff,d.deaths.length,$("chart").clientWidth,$("chart").clientHeight],()=>chart(d,gold));
+  // Na Riftu je rozdíl proti protějšku přímo v tabulce. ARAM nemá pozice, tak se porovnává podle pořadí v goldech.
+  const u=d.duels&&!d.duels.by_role?d.duels:null;$("duels-box").hidden=!u;
+  if(u)put("duels",[u,version],()=>{const most=Math.max(1000,...u.pairs.map(x=>Math.abs(x.diff)));
+    return u.pairs.map(x=>el("div","duel"+(x.ours.me?" mine":""),pic("champion",x.ours.key,x.ours.champion),bar("l",x.diff,most),el("span","d "+tone(x.diff),signed(x.diff)),bar("r",-x.diff,most),pic("champion",x.theirs.key,x.theirs.champion)))});
+  const keys=new Map([...d.ours.players,...d.theirs.players].map(p=>[p.champion,p.key])),face=(name,c)=>{if(!keys.has(name))return null;const i=pic("champion",keys.get(name),name);if(c)i.classList.add(c);return i};
+  put("deaths-h",d.deaths.length,()=>[tr`Tvoje smrti: ${d.deaths.length}`]);
+  put("deaths",[d.deaths,version],()=>d.deaths.length?[...d.deaths].reverse().map(x=>el("li","",el("time","",mmss(x.time)),el("span","",face(x.killer),el("b","",tr(x.killer)),...(x.assists.length?[el("span","dim","+"),...x.assists.map(n=>face(n)||n)]:[])))):[el("p","dim",tr("Zatím žádná."))]);
+  put("feed",[d.feed,version],()=>d.feed.length?[...d.feed].reverse().map(e=>line(e,face)):[el("p","dim",tr("Zatím se nic nestalo."))]);
+}
+const tick=async()=>{
+  try{const r=await fetch("/api/zive");if(!r.ok)throw 0;const d=await r.json();if(d)draw(d);else if(last){last=null;shown={};$("live").hidden=true;$("wait").hidden=false}}
+  catch(e){if(!last)$("waittext").textContent=tr("Aplikace neběží. Zavři okno a pusť ji znovu ikonou LoL cíle.")}
+};
+addEventListener("resize",()=>last&&draw(last));
+tick();setInterval(tick,1000);
+</script>

@@ -1,0 +1,15 @@
+# Jen v tomhle počítači: nastavení, poznámky, statistiky her, klipy, stažená data a logy
+config.json
+pozice.json
+poznamky.json
+rozcvicka.json
+historie.json
+historie_aram.json
+damage.json
+rozbory/
+ceny.json
+buildy.json
+*.log
+__pycache__/
+desktop.ini
+/lol-overlay/

@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="cs">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>LoL cíle</title>
+<link rel="icon" href="/ikona.ico">
+<link rel="stylesheet" href="/panel.css">
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.5 "Segoe UI",sans-serif}
+main{max-width:1560px;padding:24px 32px 64px}b{font-weight:600}
+h1{font-size:32px;font-weight:700;line-height:1.15;margin:0 0 18px}h2{font-size:22px;font-weight:600;margin:40px 0 10px}h3{font-size:15px;font-weight:600;margin:0}
+p{margin:6px 0;max-width:70ch}.dim{color:var(--dim)}.plus{color:var(--ok)}.minus{color:var(--bad)}
+a{color:#8ec5ff}
+.wrap{overflow-x:auto}table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+th,td{text-align:right;padding:7px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+th{color:var(--dim);font-weight:400}th:first-child,td:first-child{text-align:left}
+.charts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:16px}
+.chart{background:var(--card);border-radius:14px;padding:18px 20px 10px;position:relative;min-width:0}
+.chart svg{display:block;width:100%;overflow:visible;touch-action:pan-y}
+svg text{font:12px "Segoe UI";fill:var(--dim)}svg .end{fill:var(--text);font-weight:600;font-size:13px}
+svg:focus-visible,a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,summary:focus-visible{outline:2px solid #ffb454;outline-offset:2px}
+#tip{position:fixed;pointer-events:none;background:#05090f;border:1px solid var(--ctl);border-radius:6px;padding:7px 10px;font-size:13px;line-height:1.4;z-index:9;max-width:260px}
+#tip b{display:block;font-size:15px}
+.bars{display:grid;grid-template-columns:max-content 1fr;gap:9px 14px;align-items:center;max-width:640px;margin-top:12px}
+.lab{display:flex;align-items:center;gap:9px}.lab .pic{width:28px;height:28px}.bar{display:flex;align-items:center;gap:8px}.bar i{height:16px;background:var(--s1);border-radius:0 4px 4px 0}
+.two{display:grid;grid-template-columns:minmax(0,560px) minmax(0,1fr);gap:36px;align-items:start}.two h3{margin:0 0 4px}.two h3:not(:first-child){margin-top:28px}
+#map{width:100%;aspect-ratio:1;display:block;background:var(--card);border-radius:14px}
+#map .hit{fill:transparent}#map a:hover .dot,#map a:focus .dot{r:9}
+.key{display:flex;flex-wrap:wrap;gap:18px;margin:10px 0}.key i{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:7px}
+#notebook{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,460px),1fr));gap:20px 48px;align-items:start}#notebook h3{margin-bottom:6px}#cheat{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+#notes button{display:grid;grid-template-columns:auto 1fr;gap:14px;align-items:center;width:100%;text-align:left;background:none;color:var(--text);border-radius:8px;padding:9px 10px}#notes button:hover{background:var(--card)}#notes li{padding:4px 0}#notes .pair{display:flex;gap:4px}#notes .pic{width:38px;height:38px}#notes small{display:block;color:var(--dim);font-size:14px}
+label{display:block;color:var(--dim);font-size:14px}
+input,textarea,select{width:100%;margin-top:4px;padding:9px 11px;background:var(--card);color:var(--text);border:1px solid var(--ctl);border-radius:8px;font:16px/1.5 "Segoe UI"}
+textarea{min-height:90px}.full{grid-column:1/-1}
+button{font:15px "Segoe UI";color:var(--bg);background:var(--text);border:0;border-radius:8px;padding:9px 16px;cursor:pointer;transition:background .12s}
+button.plain{background:none;color:#8ec5ff;padding:0;text-align:left;text-decoration:underline}
+details{margin-top:14px}summary{cursor:pointer;color:#8ec5ff}
+ul{padding:0;list-style:none;max-width:70ch}li{padding:7px 0;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
+@media(max-width:820px){.two{grid-template-columns:1fr}main{padding:24px 16px 48px}}
+fieldset{border:0;border-top:1px solid var(--line);margin:0 0 10px;padding:14px 0 10px;display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:14px 20px;align-items:end;max-width:900px}
+legend{font-weight:600;padding:0 10px 0 0}fieldset p{grid-column:1/-1;margin:0}
+label.check{display:flex;gap:9px;align-items:center;color:var(--text);font-size:15px;align-self:center}label.check input{width:18px;height:18px;margin:0;accent-color:var(--s1)}
+#settings details{margin:0 0 18px}
+.kind{display:inline-flex;gap:4px;margin:0 0 18px;padding:4px;background:var(--card);border-radius:12px}.kind button{background:transparent;color:var(--dim)}.kind button:hover{color:var(--text)}.kind button[aria-pressed=true]{background:var(--text);color:var(--bg);font-weight:600}
+/* Domů: karta režimu */
+#modes{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,460px),1fr));gap:20px}
+#lasthero:not(:empty){margin-bottom:20px}#lasthero .hero{min-height:220px}#lasthero .kda{font:700 30px/1.2 var(--display);margin-top:6px}#lasthero .pill{margin-bottom:10px}#lasthero .tip{margin-top:10px;font-size:17px;color:var(--text)}#lasthero .hero:hover .art.on{opacity:1}#lasthero .hero:focus-visible{outline-offset:3px}
+.mode{background:var(--card);border-radius:14px;padding:20px 24px}.mode header{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin-bottom:4px}.mode header h2{margin:0}
+.goal{display:grid;grid-template-columns:minmax(150px,1fr) auto 96px;gap:4px 18px;align-items:center;padding:11px 0;border-top:1px solid var(--line)}
+.goal small{display:block;color:var(--dim);font-size:13px}.goal .v{font:600 27px/1.1 var(--display);text-align:right;white-space:nowrap}.goal .v small{display:inline;font-size:17px;margin-right:7px;color:inherit}
+.hits{display:flex;gap:4px;justify-content:flex-end}.hits i{width:9px;height:20px;border-radius:3px;background:var(--ok)}.hits i.no{background:none;border:1.5px solid var(--bad)}.hits i.none{background:var(--line)}
+.advice{margin:6px 0 0;padding-top:12px;border-top:1px solid var(--line);max-width:none}
+/* Seznam her */
+.games td{padding:9px 14px 9px 0;vertical-align:middle}.games th{padding:0 14px 6px 0;font-size:14px}.games td:first-child{padding-left:12px;border-radius:10px 0 0 10px}.games td:last-child{border-radius:0 10px 10px 0}.games th:first-child{padding-left:12px}
+.games .res{font-weight:600}.games .win .res{color:var(--ok)}.games .loss .res{color:var(--bad)}.games tr:has(td):hover{background:var(--card)}.games tr.dmg:hover{background:none}
+a.who{color:inherit;text-decoration:none}a.who:hover b{text-decoration:underline;text-underline-offset:4px}
+.who{display:flex;align-items:center;gap:13px}.who .pic{width:44px;height:44px;border-radius:8px}.who small,td small{display:block;color:var(--dim);font-size:13px}.who b{display:block}
+.games .n b{font-size:17px}.go td:last-child a{display:inline-block;padding:7px 14px;border:1px solid var(--ctl);border-radius:8px;transition:background .12s;color:var(--text);text-decoration:none}.go td:last-child a:hover{background:var(--text);color:var(--bg)}
+.games button.plain{color:var(--text);font-size:17px;font-weight:600;text-decoration-color:var(--ctl);text-underline-offset:4px}.games button.plain:hover{color:#8ec5ff}
+.games tr.dmg td{padding:6px 14px 20px 16px;text-align:left;white-space:normal}.games tr.dmg:hover{background:none}
+.dmgs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:18px 40px}.dmgs h3{margin:0;font-size:15px}.dmgs .bars{margin-top:8px;grid-template-columns:150px minmax(0,1fr) 72px;gap:7px 14px}.dmgs .bars>.dim{font-size:13px}.dmgs .r{text-align:right}
+.list{display:grid;gap:0}.list a{display:grid;grid-template-columns:34px 1fr auto;gap:12px;align-items:center;padding:7px 8px;border-top:1px solid var(--line);color:var(--text);text-decoration:none}.list a:hover{background:var(--card)}.list .pic{width:34px;height:34px}.list small{color:var(--dim);display:block;font-size:13px}
+.save{position:sticky;bottom:0;background:var(--bg);border-top:1px solid var(--line);padding:14px 0;display:flex;gap:14px;align-items:center}
+</style>
+<main>
+<section data-tab="domu">
+<h1 hidden>Domů</h1>
+<div id="lasthero"></div>
+<div id="modes"></div>
+<h2>Poslední hry</h2><div class="wrap"><table class="games" id="lastgames"></table></div>
+</section>
+
+<section data-tab="tahak" hidden>
+<h1>Tahák do champ selectu</h1>
+<div id="notebook"><form id="cheat">
+  <label>Tvůj champion<input id="me" list="mine" maxlength="40" autocomplete="off"></label>
+  <label>Soupeř<input id="enemy" list="theirs" maxlength="40" autocomplete="off"></label>
+  <div class="full" id="facts"></div>
+  <label class="full">Poznámka k matchupu<textarea id="text" maxlength="2000" placeholder="Třeba: brát Exhaust, nechodit do řeky po 6. levelu"></textarea></label>
+  <div class="full"><button>Uložit poznámku</button> <span class="dim" id="saved" role="status"></span></div>
+</form>
+<datalist id="mine"></datalist><datalist id="theirs"></datalist>
+<div><h3>Uložené poznámky</h3><ul id="notes"></ul><p class="dim" id="nonotes">Zatím žádná. Napiš si, na co si dát proti konkrétnímu championovi pozor, a na začátku hry ti to appka připomene.</p></div></div>
+</section>
+
+<section data-tab="vyvoj" hidden>
+<h1>Vývoj po hrách</h1>
+<div class="kind"></div>
+<div class="charts" id="charts"></div>
+</section>
+
+<section data-tab="smrti" hidden>
+<h1>Smrti</h1>
+<div class="kind"></div>
+<p class="dim" id="deathinfo"></p>
+<div class="two" id="deathbox">
+  <div><svg id="map" viewBox="0 0 400 400" role="group" aria-label="Mapa smrtí"></svg>
+    <div class="key"><span><i style="background:var(--s1)"></i>Do 14. minuty</span><span><i style="background:var(--s2)"></i>Později</span></div></div>
+  <div><h3>Proč umíráš</h3><div class="bars" id="tags"></div><p class="dim" id="untagged"></p>
+    <h3>Kdo tě zabíjí</h3><div class="bars" id="killers"></div></div>
+</div>
+<details id="deathlist"><summary>Všechny smrti v tabulce</summary><div class="wrap"><table id="deaths"></table></div></details>
+</section>
+
+<section data-tab="hry" hidden>
+<h1>Hry</h1>
+<div class="kind"></div>
+<div class="wrap"><table class="games" id="games"></table></div>
+<h2>Championi</h2><div class="wrap"><table class="games" id="champs"></table></div>
+</section>
+
+<section data-tab="rozcvicka" hidden>
+<h1>Rozcvička</h1><p class="dim" id="practiceinfo"></p>
+<div class="charts" id="practicechart"></div><div class="wrap"><table id="practice"></table></div>
+</section>
+
+<section data-tab="nastaveni" hidden>
+<h1>Nastavení</h1>
+<p class="dim">Pusť si ukázku a změny uvidíš na Živě hned po uložení.</p>
+<form id="settings"></form>
+<h2>Zkratky ve hře</h2>
+<div class="wrap"><table id="keys"></table></div>
+<p class="dim">Panel přes hru je vidět, jen když má League režim Bez okrajů nebo V okně.</p>
+</section>
+</main>
+<script src="/jazyk.js"></script>
+<script src="/panel.js"></script>
+<div id="tip" hidden></div>
+<script>
+const D=/*DATA*/null;
+const $=id=>document.getElementById(id);
+const el=(t,x,a={})=>{const e=document.createElement(t);if(x!=null)e.textContent=x;for(const k in a)e.setAttribute(k,a[k]);return e};
+const sv=(t,a,x)=>{const e=document.createElementNS("http://www.w3.org/2000/svg",t);for(const k in a)e.setAttribute(k,a[k]);if(x!=null)e.textContent=x;return e};
+const num=v=>v==null?"–":dec(String(Math.round(v*10)/10));
+const one=v=>v==null?"–":dec(v.toFixed(1));
+const mmss=s=>Math.floor(s/60)+":"+String(Math.floor(s%60)).padStart(2,"0");
+const link=(s,t)=>el("a",t,{href:`/hra/${s}/`});
+const row=(t,cells,tag="td")=>{const r=t.insertRow();for(const c of cells){const e=el(tag);e.append(c instanceof Node?c:String(c));r.append(e)}};
+const norm=s=>s.toLowerCase().replace(/[^\p{L}\p{N}]/gu,"");
+const RES={Win:tr("Výhra"),Lose:tr("Prohra")},NAMES={aram:"ARAM",rift:"Summoner's Rift"};
+
+// Bublina s hodnotou
+const tip=$("tip");
+const showTip=(x,y,value,...lines)=>{tip.replaceChildren(el("b",value),...lines.filter(Boolean).map(l=>el("div",l)));tip.hidden=false;
+  const b=tip.getBoundingClientRect();tip.style.left=Math.max(6,Math.min(x+14,innerWidth-b.width-6))+"px";tip.style.top=Math.max(6,y-b.height-12)+"px"};
+const hideTip=()=>tip.hidden=true;
+
+// U smrti platí důvod, který jsi označil, jinak odhad
+for(const d of D.deaths)d.why=d.tag||d.guess;
+
+// Hry obou režimů
+const unit=(k,v)=>v==null?"–":k==="kp"?percent(Math.round(v)):k==="deaths"||k==="early_deaths"?num(v):one(v);
+const SHORT={cs:"CS/min",early_deaths:tr("Smrti do 10. min"),deaths:tr("Smrti"),vision:"Vision/min",kda:"KDA",kp:tr("Účast")};
+const everyGame=[...D.rift.games,...D.aram.games].sort((a,b)=>b.start-a.start);
+const sessionOf=g=>D.sessions.find(x=>x.champion===g.champion&&Math.abs(x.start-g.start)<300);
+const cell=(c,...kids)=>{const e=el("td",null,c?{class:c}:{});e.append(...kids.filter(k=>k!=null));return e};
+const b=x=>el("b",x),small=x=>el("small",x);
+const recapUrl=g=>`/souhrn/${g.start}/`;
+const face=(name,href,...lines)=>{const w=href?el("a",null,{class:"who",href}):el("div",null,{class:"who"}),t=el("div");t.append(b(name),...lines.filter(Boolean).map(small));w.append(Icons.face(name),t);return w};
+const big=v=>thousands(Math.round(v));
+const damageBox=d=>{const box=el("div",null,{class:"dmgs"}),most=Math.max(1,...d.teams.flat().map(p=>p.dealt));
+  d.teams.forEach((team,i)=>{const part=el("div"),bars=el("div",null,{class:"bars"});
+    part.append(el("h3",(i?tr("Soupeři"):tr("Tvůj tým"))+": "+big(team.reduce((s,p)=>s+p.dealt,0))),bars);
+    bars.append(el("span","Champion",{class:"dim"}),el("span",tr("Damage do championů"),{class:"dim"}),el("span",tr("Schytal"),{class:"dim r"}));
+    for(const p of team){const lab=el("span",null,{class:"lab"}),bar=el("div",null,{class:"bar"}),f=el("i");
+      f.style.width=`calc((100% - 72px) * ${p.dealt/most})`;lab.append(Icons.face(p.champion),p.me?b(tr("Ty")):p.champion);bar.append(f,p.me?b(big(p.dealt)):el("span",big(p.dealt)));
+      bars.append(lab,bar,el("span",big(p.taken),{class:"r"}))}
+    box.append(part)});return box};
+const damageCell=(g,r)=>{const d=g.damage;if(!d)return cell("",el("span","–",{class:"dim",title:tr("Damage se doplní po hře, když běží klient League.")}));
+  const x=el("button",big(d.dealt),{type:"button",class:"plain","aria-expanded":"false",title:tr("Ukázat damage všech hráčů. Procenta jsou podíl na damage tvého týmu.")});let more=null;
+  x.onclick=()=>{if(more){more.remove();more=null}else{more=el("tr",null,{class:"dmg"});const c=el("td",null,{colspan:r.cells.length});c.append(damageBox(d));more.append(c);r.after(more)}x.setAttribute("aria-expanded",String(!!more))};
+  return cell("",x,small(tr`${d.share} %, ${d.rank}. v týmu`))};
+const gameRows=(t,games,mixed)=>{
+  t.replaceChildren();
+  if(!games.length){t.append(el("caption",tr("Zatím žádná odehraná hra. Uloží se sama, když je zapnuté sledování hry."),{class:"dim",style:"text-align:left"}));return}
+  const keys=mixed?[]:D[games[0].aram?"aram":"rift"].metrics.map(m=>m.key);
+  row(t,[tr("Hra"),tr("Výsledek"),"K / D / A",...(mixed?[tr("Splněné cíle")]:keys.map(k=>SHORT[k])),"Damage",tr("Délka"),tr("Rozbor")],"th");
+  for(const g of games){
+    const s=sessionOf(g),dead=s?D.deaths.filter(d=>d.session===s.session):[],todo=dead.filter(d=>!d.why).length,guessed=dead.some(d=>!d.tag),r=t.insertRow();
+    r.className=(g.result==="Win"?"win":g.result==="Lose"?"loss":"")+(s?" go":"");
+    const met=Object.values(g.met),ok=met.filter(Boolean).length;
+    const a=s?link(s.session,tr("Otevřít")):null;if(a)a.setAttribute("aria-label",tr`Otevřít rozbor hry ${g.champion} ${day(g.start)}`);
+    r.append(cell("",face(g.champion,recapUrl(g),[day(g.start),mixed?NAMES[g.aram?"aram":"rift"]:"",g.opponent?tr("proti ")+g.opponent:""].filter(Boolean).join(" · "))),
+      cell("res",RES[g.result]||"–"),cell("n",b(g.kda.join(" / "))),
+      ...(mixed?[cell("",b(tr`${ok} z ${met.length}`),small(Object.keys(g.met).filter(k=>!g.met[k]).map(k=>SHORT[k]).join(", ")?tr("chybí ")+Object.keys(g.met).filter(k=>!g.met[k]).map(k=>SHORT[k]).join(", "):tr("všechny")))]
+        :keys.map(k=>{const c=cell("",el("b",unit(k,g.values[k]),{class:k in g.met?g.met[k]?"plus":"minus":""}));if(k in g.goals)c.append(small(tr("cíl ")+unit(k,g.goals[k])));return c})),
+      damageCell(g,r),cell("",mmss(g.minutes*60)),
+      a?cell("",a,el("small",todo?tr`${todo} ${plural(todo,"smrt","smrti","smrtí")} bez důvodu`:dead.length?guessed?tr("důvody navržené"):tr("důvody hotové"):tr("bez smrti"))):cell("",el("span","–",{class:"dim"})));
+  }
+};
+
+// Domů: poslední hra
+if(D.last){const g=everyGame[0],h=el("a",null,{class:"hero",href:"/souhrn/"}),art=el("div",null,{class:"art"}),when=[g.aram?NAMES.aram:NAMES.rift,mmss(g.minutes*60),day(g.start)].join(" · ");
+  h.append(art,el("div"),el("p",when),el("h2",g.champion),el("div",g.kda.join(" / "),{class:"kda"}),el("p",tr`Na příště: ${D.last.tip[0]}`,{class:"tip"}));
+  h.children[1].append(el("span",RES[g.result]||tr("Poslední hra"),{class:"pill "+({Win:"win",Lose:"loss"}[g.result]||"")}));$("lasthero").append(h);Icons.art(art,g.champion)}
+else document.querySelector("[data-tab=domu] h1").hidden=false;
+
+// Domů: režimy podle toho, co hraješ naposled
+const order=["rift","aram"].sort((x,y)=>(D[y].games.at(-1)?.start||0)-(D[x].games.at(-1)?.start||0));
+for(const k of order){
+  const m=D[k],r=m.recent,card=el("section",null,{class:"mode"}),h=el("header");h.append(el("h2",NAMES[k]));card.append(h);$("modes").append(card);
+  if(!r.games){card.append(el("p",tr("Zatím žádná hra."),{class:"dim"}));continue}
+  h.append(el("span",`${plural(r.games,"poslední","poslední","posledních")} ${r.games>1?r.games+" ":""}${plural(r.games,"hra","hry","her")}, ${r.wins} ${plural(r.wins,"výhra","výhry","výher")}`,{class:"dim"}));
+  const last=m.games.slice(-10);
+  for(const q of m.metrics){
+    const with_=last.filter(g=>q.key in g.met);if(!with_.length)continue;
+    const goal=with_.at(-1).goals[q.key],avg=r.avg[q.key],ok=q.higher?+avg.toFixed(1)>=goal:avg<=goal,box=el("div",null,{class:"goal"}),t=el("div"),hits=el("div",null,{class:"hits",role:"img"});
+    const n=with_.filter(g=>g.met[q.key]).length;hits.setAttribute("aria-label",tr`Splněno ${n} z ${with_.length}`);hits.title=tr`Splněno ${n} z ${with_.length}, nejnovější hra je vpravo`;
+    t.append(b(q.label),small(tr`cíl ${q.higher?tr("aspoň"):tr("nejvýš")} ${unit(q.key,goal)}`));
+    hits.append(...last.map(g=>el("i",null,{class:q.key in g.met?g.met[q.key]?"":"no":"none"})));
+    const v=el("div",null,{class:"v "+(ok?"plus":"minus")});v.append(small(ok?"✓":"!"),unit(q.key,avg));box.append(t,v,hits);card.append(box)}
+  const f=m.focus&&m.metrics.find(q=>q.key===m.focus.key);
+  card.append(el("p",f?tr`Nejvíc ti uniká: ${f.label}. Splněno ${m.focus.hit} z ${m.focus.of} her.`:m.games.length<3?tr("Na co se zaměřit, ukážu po třech hrách v tomhle režimu."):tr("Všechny cíle plníš. Můžeš si je v Nastavení zpřísnit."),{class:"advice"+(f?"":" dim")}));
+}
+gameRows($("lastgames"),everyGame.slice(0,6),true);
+
+// Graf jedné veličiny
+function chart(box,title,pts,goal,goalText){
+  const card=el("div",null,{class:"chart"});card.append(el("h3",title));box.append(card);
+  const draw=()=>{
+    card.querySelector("svg")?.remove();
+    const W=Math.max(240,card.clientWidth-32),H=230,L=34,R=40,T=22,B=24;
+    const top=Math.max(...pts.map(p=>p.v),goal??0,1),step=[1,2,5,10,20,25,50,100,200,250,500,1000,2000].find(s=>top/s<=4)||5000;
+    const max=Math.ceil(top*1.05/step)*step;
+    const X=i=>pts.length>1?L+i*(W-L-R)/(pts.length-1):(L+W-R)/2,Y=v=>H-B-v/max*(H-T-B);
+    const s=sv("svg",{viewBox:`0 0 ${W} ${H}`,height:H,tabindex:0,role:"img","aria-label":tr`${title}: poslední hodnota ${num(pts.at(-1).v)}. Šipkami projdeš hry.`});
+    for(let v=0;v<=max;v+=step){s.append(sv("line",{x1:L,x2:W-R,y1:Y(v),y2:Y(v),stroke:"var(--line)"}),sv("text",{x:L-8,y:Y(v)+4,"text-anchor":"end"},num(v)))}
+    s.append(sv("text",{x:X(0),y:H-6,"text-anchor":pts.length>1?"start":"middle"},pts[0].d));
+    if(pts.length>1)s.append(sv("text",{x:X(pts.length-1),y:H-6,"text-anchor":"end"},pts.at(-1).d));
+    if(goal!=null)s.append(sv("line",{x1:L,x2:W-R,y1:Y(goal),y2:Y(goal),stroke:"var(--dim)","stroke-width":1.5,"stroke-dasharray":"6 4"}),
+      sv("text",{x:W-R,y:T-9,"text-anchor":"end"},`- - ${goalText} ${num(goal)}`));
+    s.append(sv("path",{d:pts.map((p,i)=>(i?"L":"M")+X(i)+" "+Y(p.v)).join(""),fill:"none",stroke:"var(--s1)","stroke-width":2,"stroke-linejoin":"round","stroke-linecap":"round"}));
+    const last=pts.length-1;
+    s.append(sv("circle",{cx:X(last),cy:Y(pts[last].v),r:4.5,fill:"var(--s1)",stroke:"var(--card)","stroke-width":2}),
+      sv("text",{class:"end",x:X(last)+10,y:Y(pts[last].v)+4},num(pts[last].v)));
+    const cross=sv("line",{y1:T,y2:H-B,stroke:"var(--dim)",visibility:"hidden"}),dot=sv("circle",{r:5,fill:"var(--s1)",stroke:"var(--card)","stroke-width":2,visibility:"hidden"});
+    s.append(cross,dot);let cur=last;
+    const show=i=>{cur=i;const p=pts[i],b=s.getBoundingClientRect(),k=b.width/W;
+      cross.setAttribute("x1",X(i));cross.setAttribute("x2",X(i));dot.setAttribute("cx",X(i));dot.setAttribute("cy",Y(p.v));
+      cross.setAttribute("visibility","visible");dot.setAttribute("visibility","visible");
+      showTip(b.left+X(i)*k,b.top+Y(p.v)*k,num(p.v),p.a,p.goal!=null?tr`cíl ${num(p.goal)}`:"")};
+    const hide=()=>{cross.setAttribute("visibility","hidden");dot.setAttribute("visibility","hidden");hideTip()};
+    s.onpointermove=e=>{const b=s.getBoundingClientRect(),x=(e.clientX-b.left)*W/b.width;show(Math.max(0,Math.min(last,Math.round(last*(x-L)/(W-L-R)))))};
+    s.onpointerleave=hide;s.onblur=hide;s.onfocus=()=>{if(s.matches(":focus-visible"))show(last)};
+    s.onkeydown=e=>{const m={ArrowLeft:-1,ArrowRight:1}[e.key];if(m){e.preventDefault();show(Math.max(0,Math.min(last,cur+m)))}};
+    card.append(s);
+  };
+  draw();let w=card.clientWidth;new ResizeObserver(()=>{if(card.clientWidth!==w){w=card.clientWidth;draw()}}).observe(card);
+}
+const drawCharts=k=>{
+  const box=$("charts"),m=D[k],recent=m.games.slice(-30);box.replaceChildren();
+  for(const q of m.metrics){
+    const g=recent.filter(x=>q.key in x.met);if(!g.length)continue;
+    const goals=new Set(g.map(x=>x.goals[q.key])); // support má jiné cíle: čára jen když je cíl společný
+    chart(box,q.label+(q.key==="kp"?" (%)":""),g.map(x=>({v:x.values[q.key],d:day(x.start),goal:x.goals[q.key],a:`${day(x.start)} ${x.champion}${x.result?" · "+RES[x.result]:""}`})),goals.size===1?[...goals][0]:null,q.higher?tr("cíl aspoň"):tr("cíl nejvýš"))}
+  const hurt=recent.filter(x=>x.damage);
+  if(hurt.length)chart(box,tr("Damage za minutu"),hurt.map(x=>({v:x.damage.per_min,d:day(x.start),a:tr`${day(x.start)} ${x.champion}${x.result?" · "+RES[x.result]:""} · ${x.damage.share} % týmu`})));
+  if(!recent.length)box.append(el("p",tr("Grafy se ukážou po první odehrané hře."),{class:"dim"}));
+};
+
+// Smrti
+const whyText=d=>d.tag?tr(d.tag):(d.guess?tr(d.guess)+tr(" (odhad)"):tr("bez důvodu"));
+function drawDeaths(aram){
+  const all=D.deaths.filter(d=>d.aram===aram),placed=all.filter(d=>d.pos),m=$("map"),map=D.maps[aram?"aram":"rift"];
+  m.replaceChildren();$("tags").replaceChildren();$("killers").replaceChildren();$("deaths").replaceChildren();
+  $("deathbox").hidden=$("deathlist").hidden=!all.length;
+  $("deathinfo").textContent=all.length?tr`Smrti z her, ke kterým máš klipy: ${all.length}, na mapě ${placed.length}. Místo je odhad podle kamery, v rozboru hry ho kliknutím opravíš.`
+    :tr("Zatím tu není uložená žádná smrt. Klipy vznikají při hře se zapnutým sledováním.");
+  if(!all.length)return;
+  if(map)m.append(sv("image",{href:map,width:400,height:400,opacity:.5}));
+  for(const d of placed){
+    const x=d.pos[0]*400,y=d.pos[1]*400,early=d.time<840;
+    const name=tr`${mmss(d.time)} · zabil tě ${tr(d.killer)}`;
+    const a=sv("a",{href:`/hra/${d.session}/`,"aria-label":`${d.champion} ${day(d.start)}, ${name}`});
+    a.append(sv("circle",{class:"hit",cx:x,cy:y,r:13}),sv("circle",{class:"dot",cx:x,cy:y,r:6,fill:early?"var(--s1)":"var(--s2)",stroke:"var(--card)","stroke-width":2}));
+    const on=()=>{const b=a.getBoundingClientRect();showTip(b.left+b.width/2,b.top,name,`${d.champion} · ${day(d.start)}`,whyText(d))};
+    a.addEventListener("pointerenter",on);a.addEventListener("focus",on);a.addEventListener("pointerleave",hideTip);a.addEventListener("blur",hideTip);m.append(a);
+  }
+  const count=(id,key,withFace)=>{const n=new Map;for(const d of all)if(d[key])n.set(d[key],(n.get(d[key])||0)+1);
+    const most=Math.max(1,...n.values());
+    for(const[name,c]of[...n].sort((a,b)=>b[1]-a[1]).slice(0,7)){const bar=el("div",null,{class:"bar"}),i=el("i"),label=el("span",null,{class:"lab"});i.style.width=`calc((100% - 40px) * ${c/most})`;bar.append(i,el("span",c));
+      if(withFace)label.append(Icons.face(name));label.append(tr(name));$(id).append(label,bar)}};
+  count("tags","why");count("killers","killer",true);
+  const no=all.filter(d=>!d.why).length,guessed=all.filter(d=>d.why&&!d.tag).length;
+  $("untagged").textContent=[guessed?tr`Odhadnuté z klipů a dat hry: ${guessed} z ${all.length}. V rozboru hry je potvrdíš nebo opravíš.`:"",no?tr`Bez důvodu: ${no}.`:""].filter(Boolean).join(" ")||tr("Všechny důvody jsi potvrdil.");
+  row($("deaths"),[tr("Hra"),tr("Čas"),tr("Zabil tě"),tr("Důvod"),tr("Rozbor")],"th");
+  for(const d of [...all].reverse())row($("deaths"),[`${day(d.start)} ${d.champion}`,mmss(d.time),tr(d.killer),d.why?whyText(d):"–",link(d.session,tr("otevřít"))]);
+}
+const drawChamps=k=>{const t=$("champs"),m=D[k];t.replaceChildren();
+  if(!m.champions.length){t.append(el("caption",tr("Zatím žádná odehraná hra."),{class:"dim",style:"text-align:left"}));return}
+  row(t,["Champion",tr("Her"),tr("Výhry"),...m.metrics.map(q=>SHORT[q.key]),tr("Splněné cíle")],"th");
+  for(const c of m.champions){const r=t.insertRow();r.append(cell("",face(c.champion)),cell("",String(c.games)),cell("",c.decided?tr`${c.wins} z ${c.decided}`:"–"),...m.metrics.map(q=>cell("",unit(q.key,c.avg[q.key]))),cell("",c.goals==null?"–":percent(Math.round(c.goals*100))))}};
+// Přepínač režimu je na třech záložkách společný
+const pick=k=>{for(const x of document.querySelectorAll(".kind button"))x.setAttribute("aria-pressed",x.value===k);
+  try{localStorage.rezim=k}catch{}
+  drawCharts(k);drawDeaths(k==="aram");gameRows($("games"),[...D[k].games].reverse().slice(0,30),false);drawChamps(k)};
+for(const box of document.querySelectorAll(".kind")){box.setAttribute("role","group");box.setAttribute("aria-label",tr("Režim hry"));
+  for(const k of["rift","aram"]){const x=el("button",NAMES[k],{type:"button",value:k});x.onclick=()=>pick(k);box.append(x)}}
+let mode0=order[0];try{if(NAMES[localStorage.rezim])mode0=localStorage.rezim}catch{}
+pick(mode0);
+
+// Rozcvička
+const P=D.practice;
+$("practiceinfo").textContent=P.length?tr`Nejlepší CS v 10. minutě: ${Math.max(...P.map(p=>p.cs10))}`:tr("Zapni sledování hry a farmi v Practice Tool aspoň do 10. minuty. Výsledek se uloží sem.");
+if(P.length>1)chart($("practicechart"),tr("CS v 10. minutě"),P.map(p=>({v:p.cs10,d:day(p.date),a:`${day(p.date)} ${p.champion}`})));
+if(P.length){row($("practice"),[tr("Trénink"),tr("CS v 10. min")],"th");for(const p of [...P].reverse())row($("practice"),[`${day(p.date)} ${p.champion}`,p.cs10])}
+
+// Tahák
+const known=(id,v)=>[...$(id).children].map(o=>o.value).find(n=>norm(n)===norm(v))||v.trim(); // „lee sin“ → „Lee Sin“
+const opts=(id,names)=>{const u=new Map;for(const n of names)if(n&&!u.has(norm(n)))u.set(norm(n),n);for(const n of [...u.values()].sort((a,b)=>a.localeCompare(b)))$(id).append(el("option",null,{value:n}))};
+const pairs=()=>Object.entries(D.notes).map(([k,v])=>{const[a,b]=k.split("|");return[known("mine",a),known("theirs",b),v]});
+opts("mine",[...everyGame.map(g=>g.champion),...pairs().map(p=>p[0])]);
+opts("theirs",[...everyGame.flatMap(g=>g.enemies),...pairs().map(p=>p[1])]);
+const mean=(a,k)=>a.length?a.reduce((s,g)=>s+g.values[k],0)/a.length:null;
+const describe=(label,gs)=>{const k=gs.filter(g=>g.result),w=k.filter(g=>g.result==="Win").length,farm=gs.filter(g=>"cs"in g.met);
+  return tr`${label}: her ${gs.length}, výher ${w} z ${k.length}${farm.length?`, CS/min ${one(mean(farm,"cs"))}`:""}, smrti ${one(mean(gs,"deaths"))}, vision/min ${one(mean(gs,"vision"))}${gs.length<5?tr(" (málo her na závěr)"):""}`};
+const me=$("me"),enemy=$("enemy"),text=$("text"),facts=$("facts");let shown=null;
+function look(){
+  const a=norm(me.value),b=norm(enemy.value);facts.replaceChildren();
+  if(a){const mine=D.rift.games.filter(g=>norm(g.champion)===a),vs=mine.filter(g=>g.opponent&&norm(g.opponent)===b);
+    facts.append(el("p",mine.length?describe(known("mine",me.value),mine):tr`S championem ${known("mine",me.value)} zatím nemáš uloženou hru.`));
+    if(b)facts.append(el("p",vs.length?describe(tr`Proti ${known("theirs",enemy.value)}`,vs):tr`Přímo proti ${known("theirs",enemy.value)} zatím nemáš uloženou hru.`))}
+  const key=a+"|"+b;if(key!==shown){shown=key;const hit=pairs().find(p=>norm(p[0])===a&&norm(p[1])===b);text.value=hit?hit[2]:"";$("saved").textContent=""}
+}
+me.oninput=enemy.oninput=look;text.oninput=()=>$("saved").textContent=tr("Neuloženo");
+function listNotes(){
+  $("notes").replaceChildren(...pairs().sort((a,b)=>(a[0]+a[1]).localeCompare(b[0]+b[1])).map(([a,b,t])=>{
+    const li=el("li"),btn=el("button",null,{type:"button"}),pair=el("span",null,{class:"pair"}),t2=el("span");
+    pair.append(Icons.face(a),Icons.face(b));t2.append(el("b",tr`${a} proti ${b}`),el("small",t));btn.append(pair,t2);
+    btn.onclick=()=>{me.value=a;enemy.value=b;shown=null;look();me.scrollIntoView({block:"center"});text.focus({preventScroll:true})};
+    li.append(btn);return li}));
+  $("nonotes").hidden=!!pairs().length;
+}
+$("cheat").onsubmit=async e=>{
+  e.preventDefault();const a=known("mine",me.value),b=known("theirs",enemy.value),out=$("saved");
+  if(!a||!b){out.textContent=tr("Vyplň svého championa i soupeře.");(a?enemy:me).focus();return}
+  try{const r=await fetch("/api/poznamka",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({me:a,enemy:b,text:text.value})});
+    if(!r.ok)throw 0;Panel.clean();
+    for(const k of Object.keys(D.notes)){const[p,q]=k.split("|");if(norm(p)===norm(a)&&norm(q)===norm(b))delete D.notes[k]}
+    if(text.value.trim())D.notes[a+"|"+b]=text.value.trim();
+    out.textContent=text.value.trim()?tr("Uloženo. Overlay ji ukáže na začátku hry."):tr("Poznámka smazaná.");listNotes()}
+  catch{out.textContent=tr("Neuložilo se. Zkus aplikaci zavřít a pustit znovu.")}
+};
+listNotes();
+
+// Nastavení
+const LANGS={auto:tr("Podle Windows"),cs:"Čeština",en:"English"};
+const GROUPS=[
+  [tr("Jazyk"),[["jazyk",tr("Jazyk aplikace (language)")]]],
+  [tr("Cíle"),[["cile.cs_za_minutu",tr("CS za minutu aspoň"),.1],["cile.smrti_do_10_min",tr("Smrti do 10. minuty nejvýš")],["cile.smrti_celkem",tr("Smrti celkem nejvýš")],["cile.vision_za_minutu",tr("Vision za minutu aspoň"),.1]]],
+  [tr("Cíle na supportu"),[["cile_support.smrti_do_10_min",tr("Smrti do 10. minuty nejvýš")],["cile_support.smrti_celkem",tr("Smrti celkem nejvýš")],["cile_support.vision_za_minutu",tr("Vision za minutu aspoň"),.1]]],
+  [tr("Cíle v ARAMu"),[["cile_aram.kda",tr("KDA aspoň"),.1],["cile_aram.ucast_na_zabitich",tr("Účast na zabitích aspoň (%)")],["cile_aram.smrti_celkem",tr("Smrti celkem nejvýš")]]],
+  [tr("Spouštění"),[["otevrit_s_lolkem",tr("Otevřít s League of Legends")],["overlay_po_startu",tr("Zapnout sledování hry hned s oknem")],["jiny_monitor",tr("Okno dávat na jiný monitor, než na kterém běží League")]],tr("Otevírání s League hlídá malý program na pozadí, který startuje s Windows. Když volbu zrušíš, zmizí.")],
+  [tr("Neutracené goldy"),[["goldy.od",tr("Upozornit na goldy od")],["goldy.po_sekundach",tr("Když je držíš déle než (s)")]]],
+  [tr("Drak, baron a wardy"),[["upozorneni.objektiv_zvuk",tr("Pípnout před drakem a baronem")],["upozorneni.objektiv_predem",tr("Kolik sekund předem")],["upozorneni.vision_zvuk",tr("Pípnout, když vision neroste")],["upozorneni.vision_po_minutach",tr("Po kolika minutách bez nového visionu")]]],
+  [tr("Panel přes hru"),[["panel_pres_hru",tr("Ukazovat panel přes hru")],["maly_overlay",tr("Jen malý panel")],["velikost",tr("Velikost (1 = běžná)"),.05],["pruhlednost",tr("Krytí (1 = neprůhledné)"),.01]],tr("Vypnutý panel nic přes hru nekreslí. Všechno najdeš na Živě v okně.")],
+  [tr("Rozbor smrtí"),[["minimapa.velikost",tr("Strana minimapy (podíl výšky okna)"),.005],["nahravat_smrti",tr("Nahrávat smrti")],["minimapa.vlevo",tr("Minimapa je vlevo")]],tr("Když v rozboru není vidět celá minimapa, uprav její velikost. Rozbor se při otevření přepočítá.")],
+  [tr("Časovač spellů soupeřů"),[["casovac_spellu.zapnuto",tr("Zapnutý")],["casovac_spellu.zvuk",tr("Pípnout, když doběhne")]],tr("Časovač je proti pravidlům pro appky k LoL a může ohrozit účet.")],
+];
+const SPELLS={SummonerFlash:"Flash",SummonerDot:"Ignite",SummonerHeal:"Heal",SummonerBarrier:"Barrier",SummonerExhaust:"Exhaust",SummonerHaste:"Ghost",SummonerBoost:"Cleanse",SummonerTeleport:"Teleport",SummonerTeleportUpgrade:"Unleashed Teleport",SummonerSmite:tr("Smite (0 = neměřit)"),SummonerSnowball:tr("Mark (sněhová koule)"),ostatni:tr("Ostatní")};
+const form=$("settings"),inputs={};
+const fields=(name,list,info)=>{const f=el("fieldset");f.append(el("legend",name));if(info)f.append(el("p",info,{class:"dim"}));
+  for(const[key,label,step]of list){const v=D.settings[key],lim=D.limits[key],l=el("label");let i;
+    if(lim&&typeof lim[0]==="string"){i=el("select");for(const x of lim)i.append(el("option",LANGS[x],{value:x}));i.value=v;l.append(label,i)}
+    else if(lim){i=el("input",null,{type:"number",min:lim[0],max:lim[1],step:step||1,required:""});i.value=v;l.append(label,i)}
+    else{i=el("input",null,{type:"checkbox"});i.checked=v;l.className="check";l.append(i,label)}
+    inputs[key]=i;f.append(l)}
+  return f};
+for(const g of GROUPS)form.append(fields(...g));
+const more=el("details");more.append(el("summary",tr("Cooldowny spellů v sekundách")),fields(tr("Cooldowny"),Object.entries(SPELLS).map(([k,n])=>["casovac_spellu.cooldowny."+k,n]),tr("Po patchi se můžou změnit. V ARAMu se automaticky zkrátí, protože se tam spelly vrací rychleji.")));form.append(more);
+const done=el("span","",{class:"dim",role:"status"});const bar=el("div",null,{class:"save"});bar.append(el("button",tr("Uložit nastavení")),done);form.append(bar);
+form.addEventListener("invalid",e=>{const d=e.target.closest("details");if(d)d.open=true},true);
+form.oninput=()=>done.textContent=tr("Neuloženo");
+form.onsubmit=async e=>{e.preventDefault();const body={};
+  for(const k in inputs){const i=inputs[k];body[k]=i.type==="checkbox"?i.checked:i.type==="number"?i.valueAsNumber:i.value}
+  try{const r=await fetch("/api/nastaveni",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});if(!r.ok)throw 0;
+    Panel.clean();if(body.jazyk!==D.settings.jazyk)return location.reload();
+    done.textContent=Panel.playing()?tr("Uloženo. Začne platit po téhle hře."):tr("Uloženo.")}
+  catch{done.textContent=tr("Neuložilo se. Zkus aplikaci zavřít a pustit znovu.")}};
+row($("keys"),[tr("Zkratka"),tr("Co dělá")],"th");
+for(const k of[["Ctrl+Shift+F9",tr("Skrýt nebo ukázat panel přes hru")],["Ctrl+Shift+F10",tr("Přesunout panel myší, druhý stisk uloží místo")],["Ctrl+Shift+F11",tr("Vypnout sledování hry")],[tr("Ctrl+Shift+1 až 5"),tr("Flash soupeře na řádku 1 až 5")],[tr("Ctrl+Shift+F1 až F5"),tr("Druhý spell soupeře na řádku 1 až 5")]])row($("keys"),k);
+</script>
+</html>

@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="cs">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>LoL cíle – rozbor smrtí</title>
+<link rel="icon" href="/ikona.ico">
+<link rel="stylesheet" href="/panel.css">
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.45 "Segoe UI",sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:1640px;padding:24px 28px 40px}b{font-weight:600}
+h1{font-size:30px;font-weight:700;line-height:1.15;margin:0}h2{font-size:22px;margin:0;line-height:1.25}h3{font-size:15px;margin:0 0 8px;color:var(--dim);font-weight:600}
+p{margin:4px 0}.dim{color:var(--dim)}a{color:#8ec5ff}
+#head{display:flex;align-items:center;gap:16px;margin-bottom:18px}#head .pic{width:58px;height:58px;border-radius:8px}#head>:last-child{margin-left:auto;text-align:right}
+#work{display:grid;grid-template-columns:230px minmax(0,1fr) 340px;gap:26px;align-items:start}
+#deaths{display:grid;gap:3px;max-height:calc(100vh - 130px);overflow-y:auto}
+#deaths button{display:grid;grid-template-columns:34px 1fr auto;gap:11px;align-items:center;text-align:left;font:15px/1.3 "Segoe UI";color:var(--text);background:none;border:0;border-radius:7px;padding:7px 10px 7px 8px;cursor:pointer}
+#deaths button:hover{background:var(--card)}#deaths button[aria-current=true]{background:var(--raise)}
+#deaths .pic{width:34px;height:34px}#deaths small{display:block;color:var(--dim);font-size:13px}#deaths .ok{color:var(--ok)}
+.title{display:flex;align-items:center;gap:14px;margin-bottom:12px}.title .pic{width:46px;height:46px;border-radius:8px}.title .step{margin-left:auto;display:flex;gap:8px}
+video{width:100%;max-height:calc(100vh - 330px);display:block;border-radius:14px;background:#000}
+canvas{width:100%;aspect-ratio:1;display:block;border-radius:14px;background:#000;cursor:crosshair}
+.bars{display:flex;gap:3px;margin-top:10px}
+.bars button{flex:1;min-width:0;border:0;padding:0;background:none;color:var(--dim);font:12px "Segoe UI";cursor:pointer}
+.bars i{display:block;height:7px;margin-top:2px;background:var(--line);border-radius:1px}.bars button:hover i{filter:brightness(1.35)}
+.bars i.on{background:var(--ok)}.bars i.gone{background:transparent}.bars button.key{color:var(--text);font-weight:600}
+button:focus-visible,textarea:focus-visible,a:focus-visible{outline:2px solid var(--warn);outline-offset:1px}
+.btn,.tags button{font:15px "Segoe UI";color:var(--text);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 14px;cursor:pointer;transition:background .12s}.btn:hover,.tags button:hover{background:var(--raise)}.btn:disabled{opacity:.4;cursor:default}
+.tags{display:flex;flex-wrap:wrap;gap:8px}.tags button[aria-pressed=true]{background:var(--text);color:var(--bg);border-color:var(--text);font-weight:600}.tags kbd{font:12px "Segoe UI";color:var(--dim);margin-right:7px}.tags [aria-pressed=true] kbd{color:inherit}
+.tags button.guess{border-color:var(--warn);border-style:dashed}.facts{margin:4px 0 12px;padding-left:20px;line-height:1.6}
+.why{margin-top:16px}.link{font:14px "Segoe UI";border:0;padding:0;background:none;color:#8ec5ff;text-decoration:underline;cursor:pointer}
+textarea{width:100%;min-height:92px;margin:6px 0;padding:10px;background:var(--card);color:var(--text);border:1px solid var(--ctl);border-radius:6px;font:15px/1.5 "Segoe UI"}
+.side p{font-size:14px}.side section{margin-top:20px}.fact{font-size:18px!important;font-weight:600}
+@media(max-width:1350px){#work{grid-template-columns:200px minmax(0,1fr)}.side{grid-column:2;display:grid;grid-template-columns:260px 1fr;gap:20px}}
+@media(max-width:820px){main{padding:18px 14px}#work,.side{grid-template-columns:minmax(0,1fr)}.side{grid-column:1}#deaths{grid-auto-flow:column;overflow-x:auto}}
+</style>
+<main>
+<div id="head"></div>
+<div id="work"><div id="deaths" role="group" aria-label="Smrti v téhle hře"></div><div id="view"></div><div class="side" id="side"></div></div>
+</main>
+<script src="/jazyk.js"></script>
+<script src="/panel.js"></script>
+<script>
+const D=/*DATA*/null;
+const $=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
+const mmss=s=>Math.floor(s/60)+":"+String(Math.floor(s%60)).padStart(2,"0");
+const by=id=>document.getElementById(id);
+const known=D.deaths.filter(d=>d.before),blind=known.filter(d=>d.before.alive-d.before.seen>=3);
+const names=$("div"),info=$("div"),done=$("p","dim");
+names.append($("h1","",tr`Rozbor smrtí: ${D.champion}`),$("p","dim",when(D.start,true)));
+const back=$("a","",tr("Shrnutí téhle hry"));back.href=`/souhrn/${D.session}/`;info.append(back,done);if(known.length)info.append($("p","",tr`${D.lookback} s předem ti na mapě chyběli aspoň 3 soupeři u ${blind.length} z ${known.length} smrtí.`));
+by("head").append(Icons.face(D.champion),names,info);
+const save=async(what,body,status)=>{
+  try{const r=await fetch("/api/"+what,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
+    if(!r.ok)throw 0;status.textContent=tr("Uloženo");return true}
+  catch{status.textContent=tr("Neuložilo se. Zkus aplikaci zavřít a pustit znovu.");return false}
+};
+const status=$("p","dim","");status.setAttribute("role","status");
+const list=()=>{
+  const n=D.deaths.filter(d=>d.tag).length;done.textContent=D.deaths.length?tr`Potvrzený důvod má ${n} z ${D.deaths.length} smrtí`:"";
+  by("deaths").replaceChildren(...D.deaths.map((d,i)=>{
+    const b=$("button"),t=$("div"),face=Icons.face(d.killer);t.append($("b","",mmss(d.time)),$("small","",d.tag?tr(d.tag):d.guess.tag?tr(d.guess.tag)+"?":tr(d.killer)));
+    b.append(face,t,$("span","ok",d.tag?"✓":""));b.setAttribute("aria-current",i===now);b.title=tr`Zabil tě ${tr(d.killer)}`;b.onclick=()=>open(i);return b}));
+};
+let now=0,player=null;
+function open(i){
+  if(player)player.pause();
+  now=i;const d=D.deaths[i];status.textContent="";list();by("deaths").children[i].scrollIntoView({block:"nearest",inline:"nearest"});
+  const top=$("div","title"),words=$("div"),step=$("div","step"),prev=$("button","btn",tr("Předchozí")),next=$("button","btn",tr("Další smrt"));
+  words.append($("h2","",tr`${mmss(d.time)}, zabil tě ${tr(d.killer)}`),$("p","dim",d.assists.length?tr("Pomáhali: ")+d.assists.join(", "):tr("Bez pomoci ostatních")));
+  prev.disabled=!i;next.disabled=i===D.deaths.length-1;prev.onclick=()=>open(now-1);next.onclick=()=>open(now+1);step.append(prev,next);top.append(Icons.face(d.killer),words,step);
+  const v=player=$("video"),c=$("canvas");v.src=d.clip;v.controls=true;v.muted=true;v.preload="auto";c.width=c.height=680;
+  const bars=$("div","bars");
+  for(const f of d.frames){
+    const rel=Math.round(f.t-d.death_at),b=$("button",d.before&&f.t===d.before.t?"key":"");
+    b.title=tr`${rel} s: vidět ${f.seen} z ${f.alive}`;b.setAttribute("aria-label",b.title);
+    for(let k=4;k>=0;k--)b.append($("i",k<f.seen?"on":k<f.alive?"":"gone"));
+    b.append(document.createTextNode(rel));b.onclick=()=>{v.pause();v.currentTime=f.t+.01};bars.append(b);
+  }
+  const why=$("div","why"),tags=$("div","tags");const facts=$("ul","facts");for(const f of d.guess.facts)facts.append($("li","",f));
+  const hint=$("p","dim");const say=()=>hint.textContent=d.tag?tr("Důvod jsi označil sám."):d.guess.tag?tr`Návrh: ${tr(d.guess.tag)}. Kliknutím ho potvrdíš, nebo vyber jiný.`:tr("Důvod se nepovedlo odhadnout, vyber ho sám.");say();
+  why.append($("h3","",tr("Proč jsi umřel?")));if(d.guess.facts.length)why.append(facts);why.append(hint,tags,status);
+  D.tags.forEach((name,k)=>{
+    const b=$("button");b.append($("kbd","",k<9?k+1:k===9?0:""),tr(name));b.setAttribute("aria-pressed",d.tag===name);b.classList.toggle("guess",!d.tag&&d.guess.tag===name);
+    b.onclick=async()=>{const tag=d.tag===name?null:name;
+      if(await save("znacka",{session:D.session,time:d.time,tag},status)){d.tag=tag;list();say();
+        [...tags.children].forEach((x,n)=>{x.setAttribute("aria-pressed",D.tags[n]===tag);x.classList.toggle("guess",!tag&&d.guess.tag===D.tags[n])})}};
+    tags.append(b)});
+  by("view").replaceChildren(top,v,bars,$("p","dim",tr("Zelená je soupeř vidět na mapě, šedá žije, ale vidět není. Čísla jsou sekundy do smrti, kliknutím tam skočíš.")),why);
+
+  const map=$("div"),text=$("div"),where=$("p","dim",""),reset=$("button","link",tr("Zrušit zadané místo"));
+  if(d.before)text.append($("p","fact",tr`Vidět ${d.before.seen} z ${d.before.alive} soupeřů`),$("p","dim",tr`${D.lookback} sekund před smrtí. Je to odhad z minimapy, nalezení soupeři jsou v mapě zakroužkovaní.`));
+  map.append(c);text.append(where,reset);if(note)text.append(note);by("side").replaceChildren(map,text);
+  const auto=d.auto_pos;
+  const showPos=()=>{where.textContent=d.pos_manual?tr("Křížek je místo smrti, které jsi zadal."):d.pos?tr("Křížek je odhad místa smrti podle kamery. Kliknutím do mapy ho opravíš."):tr("Místo smrti se nepovedlo odhadnout. Klikni do mapy, kde jsi umřel.");
+    reset.hidden=!d.pos_manual};
+  const setPos=async pos=>{if(await save("poloha",{session:D.session,time:d.time,pos},status)){d.pos=pos||auto;d.pos_manual=!!pos;showPos();draw()}};
+  c.onclick=e=>{const b=c.getBoundingClientRect(),k=q=>Math.min(1,Math.max(0,q));setPos([k((e.clientX-b.left)/b.width),k((e.clientY-b.top)/b.height)])};
+  reset.onclick=()=>setPos(null);showPos();
+  const g=c.getContext("2d"),[x,y,n]=d.map,N=c.width;
+  const draw=()=>{
+    g.drawImage(v,x,y,n,n,0,0,N,N);
+    const f=d.frames[Math.min(Math.floor(v.currentTime),d.frames.length-1)];
+    if(f&&Math.abs(v.currentTime-f.t)<.5&&v.paused){g.strokeStyle="#fff";g.lineWidth=3;
+      for(const[a,b,r]of f.spots){g.beginPath();g.arc(a*N,b*N,r*N+5,0,7);g.stroke()}}
+    if(d.pos){const px=d.pos[0]*N,py=d.pos[1]*N;
+      for(const[w,k]of[[11,"#0d1520"],[5,"#fff"]]){g.strokeStyle=k;g.lineWidth=w;g.beginPath();
+        g.moveTo(px-13,py-13);g.lineTo(px+13,py+13);g.moveTo(px+13,py-13);g.lineTo(px-13,py+13);g.stroke()}}
+  };
+  const loop=()=>{draw();if(!v.paused)requestAnimationFrame(loop)};
+  v.onplay=loop;v.onseeked=v.onpause=draw;
+  v.onloadeddata=()=>{v.currentTime=(d.before?d.before.t:0)+.01};
+}
+// Poznámka k matchupu je společná pro celou hru
+let note=null;
+if(D.opponent){
+  note=$("section");const l=$("label","",tr`Poznámka: ${D.champion} proti ${D.opponent}`),t=$("textarea"),b=$("button","btn",tr("Uložit poznámku")),st=$("p","dim","");
+  t.id="notetext";l.htmlFor=t.id;t.maxLength=2000;t.value=D.note;t.placeholder=tr("Co si příště pohlídat?");st.setAttribute("role","status");
+  t.oninput=()=>st.textContent=tr("Neuloženo");
+  b.onclick=()=>save("poznamka",{me:D.champion,enemy:D.opponent,text:t.value},st).then(ok=>ok&&Panel.clean());
+  note.append(l,t,b,st);
+}
+// Klávesy: šipky mění smrt, čísla důvod, mezerník pouští klip
+addEventListener("keydown",e=>{
+  if(!D.deaths.length||e.ctrlKey||e.altKey||e.metaKey||e.target.closest("textarea,input,video"))return;
+  const tag=e.key==="0"?10:+e.key;
+  if(e.key==="ArrowRight"||e.key==="ArrowDown"){if(now<D.deaths.length-1)open(now+1)}
+  else if(e.key==="ArrowLeft"||e.key==="ArrowUp"){if(now)open(now-1)}
+  else if(tag>=1&&tag<=D.tags.length)document.querySelectorAll(".tags button")[tag-1].click();
+  else if(e.key===" "&&!e.target.closest("button,a"))player.paused?player.play():player.pause();
+  else return;
+  e.preventDefault()});
+if(D.deaths.length){const at=+location.hash.slice(1),first=D.deaths.findIndex(d=>at?Math.floor(d.time)===at:!d.tag);open(Math.max(0,first))}
+else by("view").append($("h2","",tr("V téhle hře jsi neumřel")));
+</script>
+</html>
